@@ -22,8 +22,6 @@ public static class SearchablePdfExtensions
     public static OcrResult OcrToSearchablePdf(
         this IOcrEngine engine, string inputPdf, string outputPdf, IEnumerable<int>? pages = null)
     {
-        ArgumentNullException.ThrowIfNull(engine);
-
         // Run OCR through the engine's own configured rasterizer; the result carries
         // each page's pixel size (OcrPage.Width/Height) and per-word bounding boxes,
         // which is all the overlay needs.
