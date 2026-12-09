@@ -6,6 +6,7 @@ using Vellum.Cli;
 using Vellum.Download;
 using Vellum.Models;
 using Vellum.Platform;
+using Vellum.SearchablePdf;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

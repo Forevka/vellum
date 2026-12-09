@@ -33,9 +33,6 @@ public interface IOcrEngine : IDisposable
     /// <summary>OCR a single <see cref="SKBitmap"/>.  Returns one page's worth of results.</summary>
     OcrPage OcrBitmap(SKBitmap bitmap);
 
-    /// <summary>OCR a PDF and write a searchable copy with an invisible text overlay.</summary>
-    OcrResult OcrToSearchablePdf(string inputPdf, string outputPdf, IEnumerable<int>? pages = null);
-
     /// <summary>OCR a file and produce a self-contained interactive HTML report.</summary>
     OcrResult OcrToHtml(string file, string outputHtml, IEnumerable<int>? pages = null, string? title = null);
 
@@ -51,10 +48,6 @@ public interface IOcrEngine : IDisposable
 
     /// <summary>Async version of <see cref="OcrBitmap"/>.</summary>
     Task<OcrPage> OcrBitmapAsync(SKBitmap bitmap, CancellationToken ct = default);
-
-    /// <summary>Async version of <see cref="OcrToSearchablePdf"/>.</summary>
-    Task<OcrResult> OcrToSearchablePdfAsync(
-        string inputPdf, string outputPdf, IEnumerable<int>? pages = null, CancellationToken ct = default);
 
     /// <summary>Async version of <see cref="OcrToHtml"/>.</summary>
     Task<OcrResult> OcrToHtmlAsync(

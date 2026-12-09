@@ -6,9 +6,6 @@ using Vellum.Platform;
 using Vellum.Protobuf;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using PdfSharpCore.Drawing;
-using PdfSharpCore.Pdf;
-using PdfSharpCore.Pdf.IO;
 using SkiaSharp;
 
 namespace Vellum;
@@ -31,11 +28,6 @@ public sealed class ScreenAI : IOcrEngine
     /// <inheritdoc />
     public Task<OcrPage> OcrBitmapAsync(SKBitmap bitmap, CancellationToken ct = default) =>
         Task.Run(() => OcrBitmap(bitmap), ct);
-
-    /// <inheritdoc />
-    public Task<OcrResult> OcrToSearchablePdfAsync(
-        string inputPdf, string outputPdf, IEnumerable<int>? pages = null, CancellationToken ct = default) =>
-        Task.Run(() => OcrToSearchablePdf(inputPdf, outputPdf, pages), ct);
 
     /// <inheritdoc />
     public Task<OcrResult> OcrToHtmlAsync(
@@ -177,54 +169,6 @@ public sealed class ScreenAI : IOcrEngine
         return new OcrResult(ocrPages);
     }
 
-    /// <summary>
-    /// OCR a PDF and write a searchable copy with an invisible text overlay.
-    /// Scales OCR pixel coords → PDF point coords per page.
-    /// </summary>
-    public OcrResult OcrToSearchablePdf(
-        string inputPdf, string outputPdf, IEnumerable<int>? pages = null)
-    {
-        var pageSet = pages is null ? null : new HashSet<int>(pages);
-        using var pdfSource = PdfReader.Open(inputPdf, PdfDocumentOpenMode.Modify);
-        var ocrPages = new List<OcrPage>();
-
-        // Rasterize + OCR each requested page, then overlay text onto the matching PdfSharp page.
-        var rasterPages = _rasterizer.Rasterize(inputPdf, (int)_maxDim, pageSet)
-            .ToDictionary(p => p.PageNumber, p => p);
-
-        try
-        {
-            for (var i = 0; i < pdfSource.PageCount; i++)
-            {
-                var pageNum = i + 1;
-                if (pageSet is not null && !pageSet.Contains(pageNum)) continue;
-                if (!rasterPages.TryGetValue(pageNum, out var raster)) continue;
-
-                var (lines, ocrSize) = PerformOcr(raster.Bitmap);
-                var ocrPage = LinesToPage(lines, pageNum, ocrSize);
-                ocrPages.Add(ocrPage);
-
-                var pdfPage = pdfSource.Pages[i];
-                var sx = (float)pdfPage.Width.Point / ocrSize.Width;
-                var sy = (float)pdfPage.Height.Point / ocrSize.Height;
-
-                OverlayText(pdfPage, lines, sx, sy);
-
-                _log.LogInformation(
-                    "Page {PageNum}: {Blocks} blocks, {Lines} lines (overlaid)",
-                    pageNum, ocrPage.Blocks.Count, ocrPage.Blocks.Sum(b => b.Lines.Count));
-            }
-        }
-        finally
-        {
-            foreach (var p in rasterPages.Values) p.Dispose();
-        }
-
-        pdfSource.Save(outputPdf);
-        _log.LogInformation("Searchable PDF -> {OutputPdf}", outputPdf);
-        return new OcrResult(ocrPages);
-    }
-
     // ---------------------------------------------------------------------
     // Internals
     // ---------------------------------------------------------------------
@@ -329,42 +273,6 @@ public sealed class ScreenAI : IOcrEngine
             Blocks: blocks,
             Width: imgSize.Width,
             Height: imgSize.Height);
-    }
-
-    // ---------------------------------------------------------------------
-    // PdfSharpCore text overlay (invisible-render-mode equivalent: tiny/transparent)
-    // ---------------------------------------------------------------------
-
-    private static void OverlayText(PdfPage pdfPage, List<LineResult> lines, float sx, float sy)
-    {
-        using var gfx = XGraphics.FromPdfPage(pdfPage, XGraphicsPdfPageOptions.Append);
-        // Invisible = render with fully transparent fill (PdfSharpCore has no render-mode 3 on Append).
-        var invisibleBrush = new XSolidBrush(XColor.FromArgb(0, 0, 0, 0));
-
-        foreach (var ln in lines)
-        {
-            foreach (var w in ln.Words)
-            {
-                if (string.IsNullOrEmpty(w.Text) || w.Width == 0) continue;
-
-                var x0 = w.X * sx;
-                var y0 = w.Y * sy;
-                var x1 = (w.X + w.Width) * sx;
-                var y1 = (w.Y + w.Height) * sy;
-                var fontSize = Math.Max(1.0, (y1 - y0) * 0.8);
-
-                try
-                {
-                    var font = new XFont("Arial", fontSize, XFontStyle.Regular);
-                    var point = new XPoint(x0, y1 - (fontSize * 0.1));
-                    gfx.DrawString(w.Text, font, invisibleBrush, point);
-                }
-                catch
-                {
-                    // Font resolution / glyph issues shouldn't derail the whole overlay.
-                }
-            }
-        }
     }
 
     public void Dispose() => _native.Dispose();
