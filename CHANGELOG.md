@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0 — Searchable PDF split into an optional package
+
+### Why
+
+`Ocr.Vellum` depended on PdfSharpCore, which transitively pins
+`SixLabors.ImageSharp` 1.0.4 — a package with known high-severity advisories and
+no fixed 1.x release. ImageSharp is only ever exercised by the searchable-PDF
+overlay (`OcrToSearchablePdf`); plain OCR renders pages with PDFium and never
+touches it. Consumers that only extract text still inherited the vulnerable
+dependency and the scanner noise that comes with it.
+
+### What changed
+
+- **New package `Ocr.Vellum.SearchablePdf`** holds the searchable-PDF feature as
+  an extension method on `IOcrEngine` (`OcrToSearchablePdf` /
+  `OcrToSearchablePdfAsync`). PdfSharpCore now lives only here.
+- **`Ocr.Vellum` no longer references PdfSharpCore** (and therefore no longer
+  pulls in SixLabors.ImageSharp). Text and structured OCR are unchanged.
+- **Breaking:** `OcrToSearchablePdf` / `OcrToSearchablePdfAsync` are removed from
+  `IOcrEngine` (and from `ScreenAI` / `LazyOcrEngine`). To keep producing
+  searchable PDFs, add the `Ocr.Vellum.SearchablePdf` package and
+  `using Vellum.SearchablePdf;` — the call site stays the same via the extension
+  method. The overlay is rebuilt from the public `OcrResult` geometry, so the
+  output is equivalent.
+
 ## 0.3.0 — Optional PDFium rasteriser
 
 ### Why

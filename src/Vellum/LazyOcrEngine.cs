@@ -74,9 +74,6 @@ public sealed class LazyOcrEngine : IOcrEngine
 
     public OcrPage OcrBitmap(SKBitmap bitmap) => Run(e => e.OcrBitmap(bitmap));
 
-    public OcrResult OcrToSearchablePdf(string inputPdf, string outputPdf, IEnumerable<int>? pages = null) =>
-        Run(e => e.OcrToSearchablePdf(inputPdf, outputPdf, pages));
-
     public OcrResult OcrToHtml(string file, string outputHtml, IEnumerable<int>? pages = null, string? title = null) =>
         Run(e => e.OcrToHtml(file, outputHtml, pages, title));
 
@@ -85,10 +82,6 @@ public sealed class LazyOcrEngine : IOcrEngine
 
     public Task<OcrPage> OcrBitmapAsync(SKBitmap bitmap, CancellationToken ct = default) =>
         RunAsync(e => e.OcrBitmap(bitmap), ct);
-
-    public Task<OcrResult> OcrToSearchablePdfAsync(
-        string inputPdf, string outputPdf, IEnumerable<int>? pages = null, CancellationToken ct = default) =>
-        RunAsync(e => e.OcrToSearchablePdf(inputPdf, outputPdf, pages), ct);
 
     public Task<OcrResult> OcrToHtmlAsync(
         string file, string outputHtml, IEnumerable<int>? pages = null, string? title = null, CancellationToken ct = default) =>

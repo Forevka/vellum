@@ -6,8 +6,10 @@ Loads Google Chrome's built-in OCR engine (`chrome_screen_ai.dll` /
 and images — no browser window, no Tesseract, no cloud API.
 
 A .NET port of [sergiocorreia/clv-locro](https://github.com/sergiocorreia/clv-locro).
-NuGet: [`Ocr.Vellum`](https://www.nuget.org/packages/Ocr.Vellum) (library) and
-[`Ocr.Vellum.Cli`](https://www.nuget.org/packages/Ocr.Vellum.Cli) (global tool).
+NuGet: [`Ocr.Vellum`](https://www.nuget.org/packages/Ocr.Vellum) (library),
+[`Ocr.Vellum.Cli`](https://www.nuget.org/packages/Ocr.Vellum.Cli) (global tool) and
+[`Ocr.Vellum.SearchablePdf`](https://www.nuget.org/packages/Ocr.Vellum.SearchablePdf)
+(optional searchable-PDF output).
 
 > **Note — the native Chrome OCR library is not redistributed.** You need either a local
 > Chrome install (the wrapper finds it automatically) or a one-time `vellum download`
@@ -20,7 +22,8 @@ NuGet: [`Ocr.Vellum`](https://www.nuget.org/packages/Ocr.Vellum) (library) and
 - **Fast, local OCR** via the same on-device engine Chrome ships for accessibility.
 - **PDF and image input** — `.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.tiff`, `.tif`, `.gif`.
 - **Structured results** — pages → blocks → lines → words, each with bounding box and confidence.
-- **Searchable PDF output** — overlay an invisible text layer on the original pages.
+- **Searchable PDF output** — overlay an invisible text layer on the original pages
+  (optional `Ocr.Vellum.SearchablePdf` package; keeps PdfSharpCore out of the core library).
 - **Interactive HTML report** — single self-contained file with hoverable word boxes
   and a synchronised sidebar (AWS Textract-style viewer).
 - **ASP.NET Core ready** — `services.AddVellumOcr()` with lazy initialisation;
@@ -224,6 +227,17 @@ vellum ocr scanned.pdf -s scanned_searchable.pdf -p 1-10
 Writes a copy of the input PDF with invisible (fully-transparent) text layered
 over each word, so the file is selectable and searchable in any PDF viewer
 while still rendering visually identical to the original.
+
+In code this lives in the optional `Ocr.Vellum.SearchablePdf` package as an
+extension on `IOcrEngine`, so the core `Ocr.Vellum` library does not depend on
+PdfSharpCore (or its transitive SixLabors.ImageSharp):
+
+```csharp
+using Vellum.SearchablePdf;
+
+using var engine = new ScreenAI();
+engine.OcrToSearchablePdf("scanned.pdf", "scanned_searchable.pdf");
+```
 
 ---
 
